@@ -49,9 +49,9 @@ type OvercommitClassSpec struct {
 	// fails; "Fail" means the pod creation is rejected.
 	// +kubebuilder:validation:Optional
 	// +kubebuilder:default=Fail
-	FailurePolicy FailurePolicyType  `json:"failurePolicy,omitempty"`
-	Labels        map[string]string  `json:"labels,omitempty"`
-	Annotations   map[string]string  `json:"annotations,omitempty"`
+	FailurePolicy FailurePolicyType `json:"failurePolicy,omitempty"`
+	Labels        map[string]string `json:"labels,omitempty"`
+	Annotations   map[string]string `json:"annotations,omitempty"`
 	// +kubebuilder:validation:Optional
 	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
 	// +kubebuilder:validation:Optional
