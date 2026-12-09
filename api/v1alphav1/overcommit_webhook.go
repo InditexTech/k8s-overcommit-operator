@@ -46,7 +46,7 @@ func (v *OvercommitValidator) ValidateCreate(ctx context.Context, overcommitObje
 }
 
 // ValidateUpdate validates an updated Overcommit.
-func (v *OvercommitValidator) ValidateUpdate(ctx context.Context, oldOvercommit *Overcommit, newOvercommit *Overcommit) (admission.Warnings, error) {
+func (v *OvercommitValidator) ValidateUpdate(ctx context.Context, oldOvercommit, newOvercommit *Overcommit) (admission.Warnings, error) {
 	overcommitlog.Info("validate update", "name", newOvercommit.Name)
 	return ValidateOvercommit(newOvercommit)
 }
