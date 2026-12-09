@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - timeout: 180
+    script: |
+      lease=k8s-overcommit-overcommitclass-controller.inditex.dev
+      leader() {
+        holder=$(kubectl get lease "$lease" -n k8s-overcommit -o jsonpath='{.spec.holderIdentity}' 2>/dev/null)
+        echo "${holder%%_*}"
+      }
+      for i in $(seq 60); do
+        old=$(leader)
+        [ -n "$old" ] && break
+        sleep 2
+      done
+      [ -n "$old" ] || { echo "nobody holds the lease"; exit 1; }
+      echo "deleting the leader $old"
+      kubectl delete pod "$old" -n k8s-overcommit --wait=false
+      for i in $(seq 60); do
+        new=$(leader)
+        if [ -n "$new" ] && [ "$new" != "$old" ]; then
+          echo "leadership moved from $old to $new"
+          exit 0
+        fi
+        sleep 2
+      done
+      echo "leadership did not move from $old"
+      exit 1

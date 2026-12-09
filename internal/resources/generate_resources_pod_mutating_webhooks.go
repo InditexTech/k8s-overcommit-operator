@@ -22,16 +22,10 @@ import (
 )
 
 func CreateDeployment(class overcommit.OvercommitClass) *appsv1.Deployment {
-	replicas := int32(1)
+	appLabel := class.Name + "-overcommit-webhook"
+	labels := podTemplateLabels(class.Spec.Labels, appLabel)
 
-	if class.Spec.Labels == nil {
-		class.Spec.Labels = make(map[string]string)
-	}
-
-	labels := class.Spec.Labels
-	labels["app"] = class.Name + "-overcommit-webhook"
-
-	return &appsv1.Deployment{
+	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      class.Name + "-overcommit-webhook",
 			Namespace: os.Getenv("POD_NAMESPACE"),
@@ -40,7 +34,6 @@ func CreateDeployment(class overcommit.OvercommitClass) *appsv1.Deployment {
 			},
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &replicas,
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
 					"app": class.Name + "-overcommit-webhook",
@@ -114,6 +107,8 @@ func CreateDeployment(class overcommit.OvercommitClass) *appsv1.Deployment {
 			},
 		},
 	}
+	applyDeploymentConfig(deployment, class.Spec.Webhook, appLabel)
+	return deployment
 }
 
 func resourceMustParse(value string) resource.Quantity {

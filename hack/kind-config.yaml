@@ -20,5 +20,13 @@ nodes:
       extraArgs:
         feature-gates: InPlacePodVerticalScaling=true
 
+# Two schedulable nodes in different zones, so that the e2e tests can check
+# that the replicas of a Deployment are actually spread
 - role: worker
   image: kindest/node:v1.35.0
+  labels:
+    topology.kubernetes.io/zone: zone-a
+- role: worker
+  image: kindest/node:v1.35.0
+  labels:
+    topology.kubernetes.io/zone: zone-b

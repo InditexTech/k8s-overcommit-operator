@@ -15,12 +15,7 @@ import (
 )
 
 func GenerateOvercommitClassControllerDeployment(overcommitObject overcommit.Overcommit) *appsv1.Deployment {
-	replicas := int32(1)
-	labels := overcommitObject.Spec.Labels
-	if labels == nil {
-		labels = make(map[string]string)
-	}
-	labels["app"] = "overcommit-controller"
+	labels := podTemplateLabels(overcommitObject.Spec.Labels, ClassControllerAppLabel)
 
 	// Ensure annotations are properly handled
 	annotations := overcommitObject.Spec.Annotations
@@ -28,16 +23,15 @@ func GenerateOvercommitClassControllerDeployment(overcommitObject overcommit.Ove
 		annotations = make(map[string]string)
 	}
 
-	return &appsv1.Deployment{
+	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      "k8s-overcommit-overcommitclass-controller",
+			Name:      ClassControllerName,
 			Namespace: os.Getenv("POD_NAMESPACE"),
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &replicas,
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
-					"app": "overcommit-controller",
+					"app": ClassControllerAppLabel,
 				},
 			},
 			Template: corev1.PodTemplateSpec{
@@ -54,6 +48,9 @@ func GenerateOvercommitClassControllerDeployment(overcommitObject overcommit.Ove
 							Args: []string{
 								"--metrics-bind-address=:8080",
 								"-metrics-secure=false",
+								// Always on, also with one replica: during a rolling
+								// update the old and the new pod run at the same time.
+								"--leader-elect=true",
 							},
 							Env: []corev1.EnvVar{
 								{
@@ -100,4 +97,6 @@ func GenerateOvercommitClassControllerDeployment(overcommitObject overcommit.Ove
 			},
 		},
 	}
+	applyDeploymentConfig(deployment, overcommitObject.Spec.ClassController, ClassControllerAppLabel)
+	return deployment
 }

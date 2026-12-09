@@ -45,22 +45,16 @@ func GenerateCertificateValidatingPods(issuer certmanagerv1.Issuer, svc corev1.S
 }
 
 func GeneratePodValidatingDeployment(overcommitObject overcommit.Overcommit) *appsv1.Deployment {
-	replicas := int32(1)
-	labels := overcommitObject.Spec.Labels
-	if labels == nil {
-		labels = make(map[string]string)
-	}
-	labels["app"] = "k8s-overcommit-pod-validating-webhook"
-	return &appsv1.Deployment{
+	labels := podTemplateLabels(overcommitObject.Spec.Labels, PodValidatingWebhookName)
+	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      "k8s-overcommit-pod-validating-webhook",
+			Name:      PodValidatingWebhookName,
 			Namespace: os.Getenv("POD_NAMESPACE"),
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &replicas,
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
-					"app": "k8s-overcommit-pod-validating-webhook",
+					"app": PodValidatingWebhookName,
 				},
 			},
 			Template: corev1.PodTemplateSpec{
@@ -144,6 +138,8 @@ func GeneratePodValidatingDeployment(overcommitObject overcommit.Overcommit) *ap
 			},
 		},
 	}
+	applyDeploymentConfig(deployment, overcommitObject.Spec.PodValidatingWebhook, PodValidatingWebhookName)
+	return deployment
 }
 
 func GeneratePodValidatingService(deployment appsv1.Deployment) *corev1.Service {
@@ -222,22 +218,16 @@ func GeneratePodValidatingWebhookConfiguration(deployment appsv1.Deployment, ser
 }
 
 func GenerateOvercommitClassValidatingDeployment(overcommitObject overcommit.Overcommit) *appsv1.Deployment {
-	replicas := int32(1)
-	labels := overcommitObject.Spec.Labels
-	if labels == nil {
-		labels = make(map[string]string)
-	}
-	labels["app"] = "k8s-overcommit-class-validating-webhook"
-	return &appsv1.Deployment{
+	labels := podTemplateLabels(overcommitObject.Spec.Labels, ClassValidatingWebhookName)
+	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      "k8s-overcommit-class-validating-webhook",
+			Name:      ClassValidatingWebhookName,
 			Namespace: os.Getenv("POD_NAMESPACE"),
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &replicas,
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
-					"app": "k8s-overcommit-class-validating-webhook",
+					"app": ClassValidatingWebhookName,
 				},
 			},
 			Template: corev1.PodTemplateSpec{
@@ -258,6 +248,10 @@ func GenerateOvercommitClassValidatingDeployment(overcommitObject overcommit.Ove
 							Env: []corev1.EnvVar{
 								{
 									Name:  "ENABLE_OC_VALIDATING_WEBHOOK",
+									Value: "true",
+								},
+								{
+									Name:  "ENABLE_OVERCOMMIT_VALIDATING_WEBHOOK",
 									Value: "true",
 								},
 								{
@@ -317,6 +311,8 @@ func GenerateOvercommitClassValidatingDeployment(overcommitObject overcommit.Ove
 			},
 		},
 	}
+	applyDeploymentConfig(deployment, overcommitObject.Spec.ClassValidatingWebhook, ClassValidatingWebhookName)
+	return deployment
 }
 
 func GenerateOvercommitClassValidatingService(deployment appsv1.Deployment) *corev1.Service {
@@ -368,8 +364,13 @@ func GenerateCertificateValidatingOvercommitClass(issuer certmanagerv1.Issuer, s
 
 func GenerateOvercommitClassValidatingWebhookConfiguration(deployment appsv1.Deployment, service corev1.Service, certificate certmanagerv1.Certificate) *admissionv1.ValidatingWebhookConfiguration {
 	var policy = admissionv1.Fail
+	// The Overcommit webhook is served by a Deployment created from the
+	// Overcommit itself: with Fail, a broken webhook would reject the edit
+	// that fixes it. The CRD schema keeps validating while it is down.
+	var overcommitPolicy = admissionv1.Ignore
 	var sideEffects = admissionv1.SideEffectClassNone
 	var path = "/validate-overcommit-inditex-dev-v1alphav1-overcommitclass"
+	var overcommitPath = "/validate-overcommit-inditex-dev-v1alphav1-overcommit"
 
 	return &admissionv1.ValidatingWebhookConfiguration{
 		ObjectMeta: metav1.ObjectMeta{
@@ -399,6 +400,29 @@ func GenerateOvercommitClassValidatingWebhookConfiguration(deployment appsv1.Dep
 					},
 				},
 				FailurePolicy:           &policy,
+				SideEffects:             &sideEffects,
+				AdmissionReviewVersions: []string{"v1"},
+			},
+			{
+				Name: "overcommit.overcommit.inditex.dev",
+				ClientConfig: admissionv1.WebhookClientConfig{
+					Service: &admissionv1.ServiceReference{
+						Name:      service.Name,
+						Namespace: service.Namespace,
+						Path:      &overcommitPath,
+					},
+				},
+				Rules: []admissionv1.RuleWithOperations{
+					{
+						Operations: []admissionv1.OperationType{"CREATE", "UPDATE"},
+						Rule: admissionv1.Rule{
+							APIGroups:   []string{"overcommit.inditex.dev"},
+							APIVersions: []string{"v1alphav1"},
+							Resources:   []string{"overcommits"},
+						},
+					},
+				},
+				FailurePolicy:           &overcommitPolicy,
 				SideEffects:             &sideEffects,
 				AdmissionReviewVersions: []string{"v1"},
 			},

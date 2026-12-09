@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+# expect: admission webhook "overcommitclass.overcommit.inditex.dev" denied the request: OvercommitClass.overcommit.inditex.dev "rejected" is invalid: spec.webhook.podDisruptionBudget.minAvailable: Invalid value: "100%": resolves to 2 with 2 replicas
+apiVersion: overcommit.inditex.dev/v1alphav1
+kind: OvercommitClass
+metadata:
+  name: rejected
+spec:
+  cpuOvercommit: 0.5
+  memoryOvercommit: 0.5
+  isDefault: false
+  excludedNamespaces: ".*(^(openshift|k8s-overcommit|kube).*).*"
+  webhook:
+    replicas: 2
+    podDisruptionBudget:
+      minAvailable: "100%"

@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test12-overcommit-webhook
+  namespace: k8s-overcommit
+spec:
+  replicas: 2
+  template:
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          nodeTaintsPolicy: Honor
+          labelSelector:
+            matchLabels:
+              app: test12-overcommit-webhook
+          matchLabelKeys:
+            - pod-template-hash
+status:
+  readyReplicas: 2
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: test12-overcommit-webhook
+  namespace: k8s-overcommit
+  labels:
+    app.kubernetes.io/managed-by: k8s-overcommit-operator
+  ownerReferences:
+    - apiVersion: overcommit.inditex.dev/v1alphav1
+      kind: OvercommitClass
+      name: test12
+spec:
+  maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app: test12-overcommit-webhook
+status:
+  expectedPods: 2
+  currentHealthy: 2
+  disruptionsAllowed: 1

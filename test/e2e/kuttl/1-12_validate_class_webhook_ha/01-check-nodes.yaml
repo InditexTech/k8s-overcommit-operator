@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - timeout: 120
+    script: |
+      # The replicas must run on 2 different nodes
+      for i in $(seq 60); do
+        nodes=$(kubectl get pods -n k8s-overcommit -l app=test12-overcommit-webhook --field-selector=status.phase=Running \
+          -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | grep -c . || true)
+        [ "$nodes" -eq 2 ] && exit 0
+        sleep 2
+      done
+      kubectl get pods -n k8s-overcommit -l app=test12-overcommit-webhook -o wide
+      echo "expected the pods of test12-overcommit-webhook on 2 different nodes, got $nodes"
+      exit 1

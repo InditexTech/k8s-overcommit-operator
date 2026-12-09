@@ -7,3 +7,12 @@ metadata:
   name: overcommit-sample
 spec:
   overcommitLabel: inditex.com/overcommit-class
+  podValidatingWebhook:
+    replicas: 2
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+    podDisruptionBudget:
+      maxUnavailable: 1
+      unhealthyPodEvictionPolicy: AlwaysAllow

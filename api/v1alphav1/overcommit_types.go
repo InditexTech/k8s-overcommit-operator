@@ -29,6 +29,20 @@ type OvercommitSpec struct {
 	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
 	// +kubebuilder:validation:Optional
 	Tolerations []corev1.Toleration `json:"tolerations,omitempty"`
+	// PodValidatingWebhook configures the availability of the
+	// k8s-overcommit-pod-validating-webhook Deployment.
+	// +kubebuilder:validation:Optional
+	PodValidatingWebhook *DeploymentConfig `json:"podValidatingWebhook,omitempty"`
+	// ClassValidatingWebhook configures the availability of the
+	// k8s-overcommit-class-validating-webhook Deployment, which validates
+	// OvercommitClass and Overcommit objects.
+	// +kubebuilder:validation:Optional
+	ClassValidatingWebhook *DeploymentConfig `json:"classValidatingWebhook,omitempty"`
+	// ClassController configures the availability of the
+	// k8s-overcommit-overcommitclass-controller Deployment. Its replicas run
+	// active/passive through leader election.
+	// +kubebuilder:validation:Optional
+	ClassController *DeploymentConfig `json:"classController,omitempty"`
 }
 
 // OvercommitStatus defines the observed state of Overcommit

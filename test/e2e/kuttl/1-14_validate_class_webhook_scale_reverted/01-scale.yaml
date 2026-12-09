@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # The class is the source of truth: a manual scale is reverted at the next
+  # reconcile of the class, which the annotation triggers
+  - command: kubectl scale deployment test14-overcommit-webhook -n k8s-overcommit --replicas=1
+  - command: kubectl annotate overcommitclass test14 e2e.inditex.dev/touch=scaled --overwrite

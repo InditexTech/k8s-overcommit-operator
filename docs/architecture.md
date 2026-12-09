@@ -129,6 +129,7 @@ spec:
 - `overcommitLabel`: Label key used to identify overcommit class on pods/namespaces
 - `labels`: Labels applied to generated resources
 - `annotations`: Annotations applied to generated resources
+- `podValidatingWebhook`, `classValidatingWebhook`, `classController`: Availability of each Deployment created from the `Overcommit` — `replicas`, `topologySpreadConstraints`, `affinity` and an optional `podDisruptionBudget` (see [High Availability](../README.md#-high-availability)). The class controller always runs with leader election
 
 ### OvercommitClass Resource
 
@@ -158,6 +159,7 @@ spec:
 - `isDefault`: Whether this class is used when no specific class is found
 - `excludedNamespaces`: Regex pattern for namespaces to exclude
 - `failurePolicy`: What the mutating webhook does when it cannot be reached — `Fail` (default, the pod is rejected) or `Ignore` (the pod is admitted without overcommit). Reconciled into the class `MutatingWebhookConfiguration`
+- `webhook`: Availability of the class mutating webhook Deployment — `replicas`, `topologySpreadConstraints`, `affinity` and an optional `podDisruptionBudget` (see [High Availability](../README.md#-high-availability))
 - `labels`: Labels applied to generated resources
 - `annotations`: Annotations applied to generated resources
 

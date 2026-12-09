@@ -32,6 +32,7 @@ type OvercommitClassReconciler struct {
 // +kubebuilder:rbac:groups=cert-manager.io,resources=certificates,verbs=get;list;watch;create;update;delete
 // +kubebuilder:rbac:groups=cert-manager.io,resources=issuers,verbs=get;list;watch;create;update;delete
 // +kubebuilder:rbac:groups="",resources=events,verbs=create;patch;update
+// +kubebuilder:rbac:groups=policy,resources=poddisruptionbudgets,verbs=get;list;watch;create;update;patch;delete
 
 // Reconcile is part of the main kubernetes reconciliation loop which aims to
 // move the current state of the cluster closer to the desired state.
@@ -195,6 +196,11 @@ func (r *OvercommitClassReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 			updated = true
 		}
 
+		// Update replicas, topology spread, affinity and args if they changed
+		if resources.SyncDeploymentAvailability(deployment, updatedDeployment) {
+			updated = true
+		}
+
 		// Only set controller reference if we actually updated something
 		if updated {
 			return controllerutil.SetControllerReference(overcommitClass, deployment, r.Scheme)
@@ -203,6 +209,14 @@ func (r *OvercommitClassReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 	})
 	if err != nil {
 		logger.Error(err, "Failed to create or update Deployment")
+		return ctrl.Result{}, err
+	}
+
+	// Reconcile PodDisruptionBudget: created, updated or deleted following spec.webhook
+	podDisruptionBudget := resources.GeneratePodDisruptionBudget(deployment.Name, deployment.Name, overcommitClass.Spec.Webhook)
+	err = utils.ReconcilePodDisruptionBudget(ctx, r.Client, r.Scheme, overcommitClass, deployment.Name, deployment.Namespace, podDisruptionBudget)
+	if err != nil {
+		logger.Error(err, "Failed to reconcile PodDisruptionBudget")
 		return ctrl.Result{}, err
 	}
 

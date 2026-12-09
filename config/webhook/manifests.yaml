@@ -38,6 +38,26 @@ webhooks:
     service:
       name: webhook-service
       namespace: system
+      path: /validate-overcommit-inditex-dev-v1alphav1-overcommit
+  failurePolicy: Ignore
+  name: overcommit.inditex.dev
+  rules:
+  - apiGroups:
+    - overcommit.inditex.dev
+    apiVersions:
+    - v1alphav1
+    operations:
+    - CREATE
+    - UPDATE
+    resources:
+    - overcommits
+  sideEffects: None
+- admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: webhook-service
+      namespace: system
       path: /validate-overcommit-inditex-dev-v1alphav1-overcommitclass
   failurePolicy: Fail
   name: overcommitclass.inditex.dev
