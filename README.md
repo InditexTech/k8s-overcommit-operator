@@ -86,6 +86,7 @@ Edit the [`values.yaml`](../chart/values.yaml) file to customize your deployment
 ```yaml
 # Example configuration
 deployment:
+  replicas: 2   # active/passive: the operator always runs with leader election
   image:
     registry: ghcr.io
     image: inditextech/k8s-overcommit-operator
@@ -336,6 +337,8 @@ spec:
   Deployment are reverted at the next reconcile of the CR.
 - **The class controller** always runs with leader election, so its replicas are
   active/passive and a rolling update never runs two reconcilers at once.
+- **The operator Deployment** installed by the chart or by OLM also runs with leader
+  election; with Helm its replicas come from `deployment.replicas`.
 - **`DoNotSchedule`** or a required anti-affinity on `kubernetes.io/hostname`
   leave the replicas beyond the number of eligible nodes (after `nodeSelector` and
   `tolerations`) `Pending`; `ScheduleAnyway` spreads when it can and never blocks.

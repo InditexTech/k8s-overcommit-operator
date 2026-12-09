@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - timeout: 120
+    script: |
+      # The installed operator runs with leader election and holds its lease
+      lease=k8s-overcommit-operator.inditex.dev
+      leader() {
+        holder=$(kubectl get lease "$lease" -n k8s-overcommit -o jsonpath='{.spec.holderIdentity}' 2>/dev/null)
+        echo "${holder%%_*}"
+      }
+      args=$(kubectl get deployment k8s-overcommit-operator -n k8s-overcommit -o jsonpath='{.spec.template.spec.containers[0].args}')
+      case "$args" in *--leader-elect=true*) ;; *) echo "--leader-elect=true missing from $args"; exit 1;; esac
+      for i in $(seq 60); do
+        case "$(leader)" in k8s-overcommit-operator-*) echo "leader: $(leader)"; exit 0;; esac
+        sleep 2
+      done
+      echo "no operator pod holds the lease"
+      exit 1

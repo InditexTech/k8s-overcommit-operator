@@ -47,7 +47,9 @@ overcommit:
 
 # -- Controller deployment configuration
 deployment:
-  # -- Number of replicas for the deployment
+  # -- Number of replicas of the operator Deployment. The operator always runs
+  # with leader election, so only one replica reconciles at a time and the
+  # others take over if it goes away
   replicas: 1
   # -- Image configuration for the deployment
   image:
