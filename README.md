@@ -288,6 +288,71 @@ spec:
 Only `Fail` and `Ignore` are valid; the CRD enforces the enum, so a typo such as
 `fail` fails on `kubectl apply` instead of at reconcile time.
 
+### 🧱 High Availability
+
+Every Deployment the operator creates runs a single replica unless you ask for
+more. With `failurePolicy: Fail`, losing the node that hosts the only webhook pod
+rejects every pod creation it handles until the pod runs again, so production
+clusters should run the webhooks with more than one replica, spread across nodes
+and protected by a PodDisruptionBudget.
+
+The same block configures each Deployment:
+
+| CR | Field | Deployment |
+|----|-------|------------|
+| `OvercommitClass` | `spec.webhook` | `<class>-overcommit-webhook` (mutating) |
+| `Overcommit` | `spec.podValidatingWebhook` | `k8s-overcommit-pod-validating-webhook` |
+| `Overcommit` | `spec.classValidatingWebhook` | `k8s-overcommit-class-validating-webhook` |
+| `Overcommit` | `spec.classController` | `k8s-overcommit-overcommitclass-controller` |
+
+```yaml
+spec:
+  webhook:
+    replicas: 2                       # 1-10, default 1
+    topologySpreadConstraints:        # native Kubernetes type
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+    affinity: {}                      # native Kubernetes type
+    podDisruptionBudget:              # optional; deleted when the block is removed
+      maxUnavailable: 1               # or minAvailable, integer or percentage
+      unhealthyPodEvictionPolicy: AlwaysAllow
+```
+
+- **Without the block nothing changes**: one replica, no spread, no affinity, no
+  PodDisruptionBudget. The operator never injects spread or affinity on its own.
+- **What the operator fills in**: a spread constraint without `labelSelector`
+  selects the pods of its Deployment (`app: <deployment app label>`), and
+  `pod-template-hash` is added to `matchLabelKeys` so a rolling update does not
+  count the old and the new pods together. Affinity terms are copied as written:
+  to keep replicas apart with `podAntiAffinity`, select them with
+  `app: <class>-overcommit-webhook` (or the name of the Deployment).
+- **The PodDisruptionBudget** always selects the pods of its Deployment and is
+  owned by the CR. It requires `replicas >= 2` and must allow at least one
+  eviction: a budget such as `minAvailable: 2` with 2 replicas would block every
+  node drain, so it is rejected. `unhealthyPodEvictionPolicy: AlwaysAllow` keeps a
+  crash-looping replica from blocking drains as well.
+- **The CR is authoritative**: replicas, spread and affinity edited by hand on the
+  Deployment are reverted at the next reconcile of the CR.
+- **The class controller** always runs with leader election, so its replicas are
+  active/passive and a rolling update never runs two reconcilers at once.
+- **`DoNotSchedule`** or a required anti-affinity on `kubernetes.io/hostname`
+  leave the replicas beyond the number of eligible nodes (after `nodeSelector` and
+  `tolerations`) `Pending`; `ScheduleAnyway` spreads when it can and never blocks.
+
+Every value is validated when the CR is applied, not when the Deployment is
+created. The CRD schema checks ranges, enums and the PodDisruptionBudget limits
+it can express, and the validating webhooks check the rest (percentages against
+the number of replicas, selectors, affinity). Valid configurations that are not
+highly available, such as several replicas without spread or PodDisruptionBudget,
+are admitted with a warning.
+
+The `Overcommit` webhook is served by `k8s-overcommit-class-validating-webhook`,
+a Deployment created from the `Overcommit` itself, so it uses
+`failurePolicy: Ignore`: a broken webhook must not block the edit that fixes it.
+On the first creation of the `Overcommit` the webhook does not exist yet, so
+only the schema rules apply.
+
 ---
 
 ## 📚 Documentation

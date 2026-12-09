@@ -20,6 +20,30 @@ overcommit:
   nodeSelector: {}
   # -- Tolerations for the deployments created by the overcommit operator
   tolerations: []
+  # Availability of the Deployments created from the Overcommit CR and of
+  # the webhook of each OvercommitClass rendered by this chart. Each block
+  # accepts `replicas` (1-10), `topologySpreadConstraints`, `affinity` and
+  # `podDisruptionBudget` (`minAvailable` or `maxUnavailable`, and
+  # `unhealthyPodEvictionPolicy`). An empty block keeps one replica with no
+  # spread and no PodDisruptionBudget. Recommended setup for the webhooks:
+  #
+  #   replicas: 2
+  #   topologySpreadConstraints:
+  #     - maxSkew: 1
+  #       topologyKey: kubernetes.io/hostname
+  #       whenUnsatisfiable: ScheduleAnyway
+  #   podDisruptionBudget:
+  #     maxUnavailable: 1
+  #     unhealthyPodEvictionPolicy: AlwaysAllow
+  #
+  # -- Availability of the k8s-overcommit-pod-validating-webhook Deployment
+  podValidatingWebhook: {}
+  # -- Availability of the k8s-overcommit-class-validating-webhook Deployment
+  classValidatingWebhook: {}
+  # -- Availability of the k8s-overcommit-overcommitclass-controller Deployment
+  classController: {}
+  # -- Availability of the mutating webhook of each OvercommitClass created by the chart
+  classWebhook: {}
 
 # -- Controller deployment configuration
 deployment:

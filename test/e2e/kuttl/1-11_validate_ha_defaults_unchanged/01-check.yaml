@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      # Without a webhook block the Deployment is generated as before the feature
+      spec=$(kubectl get deployment test11-overcommit-webhook -n k8s-overcommit \
+        -o jsonpath='{.spec.template.spec.topologySpreadConstraints}{.spec.template.spec.affinity}')
+      [ -z "$spec" ] || { echo "unexpected topologySpreadConstraints or affinity: $spec"; exit 1; }

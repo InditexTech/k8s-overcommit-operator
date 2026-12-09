@@ -56,6 +56,12 @@ type OvercommitClassSpec struct {
 	NodeSelector map[string]string `json:"nodeSelector,omitempty"`
 	// +kubebuilder:validation:Optional
 	Tolerations []corev1.Toleration `json:"tolerations,omitempty"`
+	// Webhook configures the availability of the mutating webhook Deployment
+	// created for this class: replicas, topology spread, affinity and an
+	// optional PodDisruptionBudget. When omitted, the Deployment runs a single
+	// replica with no spread, affinity or PodDisruptionBudget.
+	// +kubebuilder:validation:Optional
+	Webhook *DeploymentConfig `json:"webhook,omitempty"`
 }
 
 type ResourceStatus struct {

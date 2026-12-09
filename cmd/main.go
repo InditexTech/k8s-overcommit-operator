@@ -125,9 +125,14 @@ func main() {
 		LeaderElection:          enableLeaderElection,
 		LeaderElectionID:        deploymentName + ".inditex.dev",
 		LeaderElectionNamespace: os.Getenv("POD_NAMESPACE"),
+		// The process exits as soon as the manager stops, so the lease can be
+		// released on shutdown: during a rolling update the new replica takes
+		// over right away instead of waiting for the lease to expire.
+		LeaderElectionReleaseOnCancel: true,
 	}
 	// nolint:goconst
-	if os.Getenv("ENABLE_POD_MUTATING_WEBHOOK") == "true" || os.Getenv("ENABLE_POD_VALIDATING_WEBHOOK") == "true" || os.Getenv("ENABLE_OC_VALIDATING_WEBHOOK") == "true" {
+	if os.Getenv("ENABLE_POD_MUTATING_WEBHOOK") == "true" || os.Getenv("ENABLE_POD_VALIDATING_WEBHOOK") == "true" ||
+		os.Getenv("ENABLE_OC_VALIDATING_WEBHOOK") == "true" || os.Getenv("ENABLE_OVERCOMMIT_VALIDATING_WEBHOOK") == "true" {
 		webhookServer := webhook.NewServer(webhook.Options{
 			TLSOpts: tlsOpts,
 			CertDir: os.Getenv("WEBHOOK_CERT_DIR"),
@@ -225,6 +230,16 @@ func main() {
 		// Register overcommitClass validation webhook
 		if err = (&overcommit.OvercommitClass{}).SetupWebhookWithManager(mgr); err != nil {
 			setupLog.Error(err, "unable to create webhook", "webhook", "OvercommitClass")
+			os.Exit(1)
+		}
+	}
+
+	// nolint:goconst
+	if os.Getenv("ENABLE_OVERCOMMIT_VALIDATING_WEBHOOK") == "true" {
+		setupLog.Info("Enabling overcommit validating webhook")
+		// Register overcommit validation webhook
+		if err = (&overcommit.Overcommit{}).SetupWebhookWithManager(mgr); err != nil {
+			setupLog.Error(err, "unable to create webhook", "webhook", "Overcommit")
 			os.Exit(1)
 		}
 	}

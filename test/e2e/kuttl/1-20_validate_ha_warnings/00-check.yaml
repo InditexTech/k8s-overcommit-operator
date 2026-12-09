@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      # Valid but not highly available: admitted, with warnings
+      manifest=cases/warned.yaml
+      [ -f "$manifest" ] || manifest=test/e2e/kuttl/1-20_validate_ha_warnings/cases/warned.yaml
+      out=$(kubectl create --dry-run=server -f "$manifest" 2>&1) || { echo "rejected: $out"; exit 1; }
+      for expected in 'overcommitclass.overcommit.inditex.dev/warned created (server dry run)' \
+          'Warning: spec.webhook: 2 replicas without topologySpreadConstraints or podAntiAffinity may be scheduled on the same node' \
+          'Warning: spec.webhook: 2 replicas without podDisruptionBudget can all be evicted at once by a node drain'; do
+        printf '%s' "$out" | grep -qF -- "$expected" || { echo "expected '$expected', got: $out"; exit 1; }
+      done
+      echo "admitted with the expected warnings"

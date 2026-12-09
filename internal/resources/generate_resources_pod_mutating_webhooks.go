@@ -21,29 +21,26 @@ import (
 	"k8s.io/apimachinery/pkg/util/intstr"
 )
 
+// webhookDeploymentSuffix is appended to the class name to name the mutating
+// webhook Deployment of the class, which is also the app label of its pods.
+const webhookDeploymentSuffix = "-overcommit-webhook"
+
 func CreateDeployment(class overcommit.OvercommitClass) *appsv1.Deployment {
-	replicas := int32(1)
+	appLabel := class.Name + webhookDeploymentSuffix
+	labels := podTemplateLabels(class.Spec.Labels, appLabel)
 
-	if class.Spec.Labels == nil {
-		class.Spec.Labels = make(map[string]string)
-	}
-
-	labels := class.Spec.Labels
-	labels["app"] = class.Name + "-overcommit-webhook"
-
-	return &appsv1.Deployment{
+	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      class.Name + "-overcommit-webhook",
+			Name:      appLabel,
 			Namespace: os.Getenv("POD_NAMESPACE"),
 			Labels: map[string]string{
-				"app": class.Name + "-overcommit-webhook",
+				"app": appLabel,
 			},
 		},
 		Spec: appsv1.DeploymentSpec{
-			Replicas: &replicas,
 			Selector: &metav1.LabelSelector{
 				MatchLabels: map[string]string{
-					"app": class.Name + "-overcommit-webhook",
+					"app": appLabel,
 				},
 			},
 			Template: corev1.PodTemplateSpec{
@@ -114,6 +111,8 @@ func CreateDeployment(class overcommit.OvercommitClass) *appsv1.Deployment {
 			},
 		},
 	}
+	applyDeploymentConfig(deployment, class.Spec.Webhook, appLabel)
+	return deployment
 }
 
 func resourceMustParse(value string) resource.Quantity {
@@ -128,7 +127,7 @@ func CreateService(name string) *corev1.Service {
 			Namespace: os.Getenv("POD_NAMESPACE"),
 		},
 		Spec: corev1.ServiceSpec{
-			Selector: map[string]string{"app": name + "-overcommit-webhook"},
+			Selector: map[string]string{"app": name + webhookDeploymentSuffix},
 			Ports: []corev1.ServicePort{
 				{
 					Port:       443,
@@ -246,7 +245,7 @@ func CreateMutatingWebhookConfiguration(class overcommit.OvercommitClass, svc co
 
 	webhookConfig := &admissionv1.MutatingWebhookConfiguration{
 		ObjectMeta: metav1.ObjectMeta{
-			Name: class.Name + "-overcommit-webhook",
+			Name: class.Name + webhookDeploymentSuffix,
 			Annotations: map[string]string{
 				"cert-manager.io/inject-ca-from": cert.Namespace + "/" + cert.Name,
 			},

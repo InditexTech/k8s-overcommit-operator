@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      set -u
+      # Every manifest in cases/ must be rejected, and the error must contain
+      # the line that follows "# expect: " in the manifest. Checking the message
+      # (not only the exit code) keeps a typo or a missing CRD from passing.
+      dir=cases
+      [ -d "$dir" ] || dir=test/e2e/kuttl/1-18_validate_ha_rejected_by_schema/cases
+      failed=0
+      for manifest in "$dir"/*.yaml; do
+        expected=$(sed -n 's/^# expect: //p' "$manifest")
+        if out=$(kubectl create --dry-run=server -f "$manifest" 2>&1); then
+          echo "FAIL $manifest: accepted, expected '$expected'"; failed=1; continue
+        fi
+        if printf '%s' "$out" | grep -qF -- "$expected"; then
+          echo "ok   $manifest"
+        else
+          echo "FAIL $manifest: expected '$expected', got: $out"; failed=1
+        fi
+      done
+      exit $failed

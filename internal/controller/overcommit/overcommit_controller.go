@@ -174,6 +174,10 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			overcommitClassDeployment.Spec.Template.Spec.Tolerations = updatedDeployment.Spec.Template.Spec.Tolerations
 			updated = true
 		}
+		// Update replicas, topology spread, affinity and args if they changed
+		if resources.SyncDeploymentAvailability(overcommitClassDeployment, updatedDeployment) {
+			updated = true
+		}
 		// Only set controller reference if we actually updated something
 		if updated {
 			return ctrl.SetControllerReference(overcommit, overcommitClassDeployment, r.Scheme)
@@ -183,6 +187,9 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	})
 	if err != nil {
 		logger.Error(err, "Failed to reconcile OvercommitClass Deployment")
+		return ctrl.Result{}, err
+	}
+	if err = r.reconcilePodDisruptionBudget(ctx, overcommit, resources.ClassValidatingWebhookName, resources.ClassValidatingWebhookName, overcommit.Spec.ClassValidatingWebhook); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -201,11 +208,16 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	}
 
 	_, err = controllerutil.CreateOrUpdate(ctx, r.Client, overcommitClassWebhook, func() error {
-		// Only update webhooks if this is a new resource
+		updatedWebhook := resources.GenerateOvercommitClassValidatingWebhookConfiguration(*overcommitClassDeployment, *overcommitClassService, *overcommitClassCertificate)
 		if overcommitClassWebhook.CreationTimestamp.IsZero() {
-			updatedWebhook := resources.GenerateOvercommitClassValidatingWebhookConfiguration(*overcommitClassDeployment, *overcommitClassService, *overcommitClassCertificate)
 			overcommitClassWebhook.Annotations = updatedWebhook.Annotations
 			overcommitClassWebhook.Webhooks = updatedWebhook.Webhooks
+			return ctrl.SetControllerReference(overcommit, overcommitClassWebhook, r.Scheme)
+		}
+		// Existing configuration: bring the webhooks up to date (for example the
+		// Overcommit webhook on clusters installed before it existed) while
+		// keeping the caBundle injected by cert-manager
+		if syncValidatingWebhookConfiguration(overcommitClassWebhook, updatedWebhook) {
 			return ctrl.SetControllerReference(overcommit, overcommitClassWebhook, r.Scheme)
 		}
 		return nil
@@ -279,6 +291,10 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			validatingPodDeployment.Spec.Template.Spec.Tolerations = updatedDeployment.Spec.Template.Spec.Tolerations
 			updated = true
 		}
+		// Update replicas, topology spread, affinity and args if they changed
+		if resources.SyncDeploymentAvailability(validatingPodDeployment, updatedDeployment) {
+			updated = true
+		}
 		// Only set controller reference if we actually updated something
 		if updated {
 			return ctrl.SetControllerReference(overcommit, validatingPodDeployment, r.Scheme)
@@ -288,6 +304,9 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	})
 	if err != nil {
 		logger.Error(err, "Failed to reconcile Pod Validating Deployment")
+		return ctrl.Result{}, err
+	}
+	if err = r.reconcilePodDisruptionBudget(ctx, overcommit, resources.PodValidatingWebhookName, resources.PodValidatingWebhookName, overcommit.Spec.PodValidatingWebhook); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -306,10 +325,14 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 	}
 
 	_, err = controllerutil.CreateOrUpdate(ctx, r.Client, validatingPodWebhook, func() error {
-		// Only update webhooks if this is a new resource
+		updatedWebhook := resources.GeneratePodValidatingWebhookConfiguration(*validatingPodDeployment, *validatingPodService, *validatingpodCertificate, label)
 		if validatingPodWebhook.CreationTimestamp.IsZero() {
-			updatedWebhook := resources.GeneratePodValidatingWebhookConfiguration(*validatingPodDeployment, *validatingPodService, *validatingpodCertificate, label)
 			validatingPodWebhook.Webhooks = updatedWebhook.Webhooks
+			return ctrl.SetControllerReference(overcommit, validatingPodWebhook, r.Scheme)
+		}
+		// Existing configuration: bring the webhooks up to date while keeping
+		// the caBundle injected by cert-manager
+		if syncValidatingWebhookConfiguration(validatingPodWebhook, updatedWebhook) {
 			return ctrl.SetControllerReference(overcommit, validatingPodWebhook, r.Scheme)
 		}
 		return nil
@@ -371,6 +394,10 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 			occontroller.Spec.Template.Spec.Tolerations = updatedDeployment.Spec.Template.Spec.Tolerations
 			updated = true
 		}
+		// Update replicas, topology spread, affinity and args if they changed
+		if resources.SyncDeploymentAvailability(occontroller, updatedDeployment) {
+			updated = true
+		}
 		// Only set controller reference if we actually updated something
 		if updated {
 			return ctrl.SetControllerReference(overcommit, occontroller, r.Scheme)
@@ -379,6 +406,9 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		return nil
 	})
 	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if err = r.reconcilePodDisruptionBudget(ctx, overcommit, resources.ClassControllerName, resources.ClassControllerAppLabel, overcommit.Spec.ClassController); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -396,6 +426,7 @@ func (r *OvercommitReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 // +kubebuilder:rbac:groups="", resources=services,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=coordination.k8s.io, resources=leases,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=admissionregistration.k8s.io, resources=mutatingwebhookconfigurations;validatingwebhookconfigurations,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=policy,resources=poddisruptionbudgets,verbs=get;list;watch;create;update;patch;delete
 
 // SetupWithManager sets up the controller with the Manager.
 func (r *OvercommitReconciler) SetupWithManager(mgr ctrl.Manager) error {

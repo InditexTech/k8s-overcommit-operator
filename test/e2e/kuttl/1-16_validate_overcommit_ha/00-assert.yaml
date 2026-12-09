@@ -1,0 +1,74 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 180
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-overcommit-pod-validating-webhook
+  namespace: k8s-overcommit
+spec:
+  replicas: 2
+status:
+  readyReplicas: 2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-overcommit-class-validating-webhook
+  namespace: k8s-overcommit
+spec:
+  replicas: 2
+status:
+  readyReplicas: 2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-overcommit-overcommitclass-controller
+  namespace: k8s-overcommit
+spec:
+  replicas: 2
+status:
+  readyReplicas: 2
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: k8s-overcommit-pod-validating-webhook
+  namespace: k8s-overcommit
+spec:
+  selector:
+    matchLabels:
+      app: k8s-overcommit-pod-validating-webhook
+status:
+  expectedPods: 2
+  disruptionsAllowed: 1
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: k8s-overcommit-class-validating-webhook
+  namespace: k8s-overcommit
+spec:
+  selector:
+    matchLabels:
+      app: k8s-overcommit-class-validating-webhook
+status:
+  expectedPods: 2
+  disruptionsAllowed: 1
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: k8s-overcommit-class-validating-webhook
+webhooks:
+  - name: overcommitclass.overcommit.inditex.dev
+    failurePolicy: Fail
+  - name: overcommit.overcommit.inditex.dev
+    failurePolicy: Ignore

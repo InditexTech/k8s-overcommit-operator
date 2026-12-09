@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      # The Overcommit webhook does not exist when the Overcommit is first
+      # created, so it is checked on an update (dry run: nothing is persisted)
+      if out=$(kubectl patch overcommit cluster --type=merge --dry-run=server \
+          -p '{"spec":{"podValidatingWebhook":{"replicas":2,"podDisruptionBudget":{"minAvailable":"100%"}}}}' 2>&1); then
+        echo "Overcommit update accepted: $out"; exit 1
+      fi
+      for expected in 'The Overcommit "cluster" is invalid' \
+          'spec.podValidatingWebhook.podDisruptionBudget.minAvailable: Invalid value: "100%": resolves to 2 with 2 replicas'; do
+        printf '%s' "$out" | grep -qF -- "$expected" || { echo "expected '$expected', got: $out"; exit 1; }
+      done
+      echo "Overcommit update rejected as expected"

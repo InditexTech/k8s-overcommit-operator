@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Overcommit is a singleton shared by every test: restore it
+  - command: >
+      kubectl patch overcommit cluster --type=json -p '[
+      {"op":"remove","path":"/spec/podValidatingWebhook"},
+      {"op":"remove","path":"/spec/classValidatingWebhook"},
+      {"op":"remove","path":"/spec/classController"}]'

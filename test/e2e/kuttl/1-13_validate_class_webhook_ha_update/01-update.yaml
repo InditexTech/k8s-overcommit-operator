@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # A JSON patch, because applying a manifest would merge and keep the removed block
+  - command: >
+      kubectl patch overcommitclass test13 --type=json -p '[
+      {"op":"replace","path":"/spec/webhook/replicas","value":3},
+      {"op":"replace","path":"/spec/webhook/topologySpreadConstraints","value":[{"maxSkew":1,"topologyKey":"topology.kubernetes.io/zone","whenUnsatisfiable":"ScheduleAnyway"}]},
+      {"op":"remove","path":"/spec/webhook/podDisruptionBudget"}]'
