@@ -34,13 +34,6 @@ metadata:
   namespace: k8s-overcommit
 spec:
   replicas: 2
-  template:
-    spec:
-      containers:
-        - args:
-            - --metrics-bind-address=:8080
-            - -metrics-secure=false
-            - --leader-elect=true
 status:
   readyReplicas: 2
 ---

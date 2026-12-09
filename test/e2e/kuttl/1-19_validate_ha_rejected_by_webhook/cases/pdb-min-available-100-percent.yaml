@@ -2,7 +2,7 @@
 # SPDX-FileContributor: enriqueavi@inditex.com
 #
 # SPDX-License-Identifier: Apache-2.0
-# expect: admission webhook "overcommitclass.overcommit.inditex.dev" denied the request: OvercommitClass.overcommit.inditex.dev "rejected" is invalid: spec.webhook.podDisruptionBudget.minAvailable: Invalid value: "100%": resolves to 2 with 2 replicas
+# expect: The OvercommitClass "rejected" is invalid: spec.webhook.podDisruptionBudget.minAvailable: Invalid value: "100%": resolves to 2 with 2 replicas
 apiVersion: overcommit.inditex.dev/v1alphav1
 kind: OvercommitClass
 metadata:

@@ -12,8 +12,8 @@ commands:
           -p '{"spec":{"podValidatingWebhook":{"replicas":2,"podDisruptionBudget":{"minAvailable":"100%"}}}}' 2>&1); then
         echo "Overcommit update accepted: $out"; exit 1
       fi
-      for expected in 'admission webhook "overcommit.overcommit.inditex.dev" denied the request' \
-          'spec.podValidatingWebhook.podDisruptionBudget.minAvailable'; do
+      for expected in 'The Overcommit "cluster" is invalid' \
+          'spec.podValidatingWebhook.podDisruptionBudget.minAvailable: Invalid value: "100%": resolves to 2 with 2 replicas'; do
         printf '%s' "$out" | grep -qF -- "$expected" || { echo "expected '$expected', got: $out"; exit 1; }
       done
       echo "Overcommit update rejected as expected"
