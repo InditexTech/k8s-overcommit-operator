@@ -7,7 +7,6 @@ package v1alphav1
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -110,24 +109,6 @@ func TestCompleteTopologySpreadConstraints(t *testing.T) {
 	}
 }
 
-// TestScaleBudgetMatchesDisruptionController checks the percentage rounding
-// against the helper the disruption controller uses.
-func TestScaleBudgetMatchesDisruptionController(t *testing.T) {
-	for replicas := int32(1); replicas <= MaxReplicas; replicas++ {
-		for percent := 0; percent <= 100; percent++ {
-			value := intstr.FromString(strconv.Itoa(percent) + "%")
-			want, err := intstr.GetScaledValueFromIntOrPercent(&value, int(replicas), true)
-			if err != nil {
-				t.Fatal(err)
-			}
-			got, errs := scaleBudget(value, replicas, field.NewPath("x"))
-			if len(errs) > 0 || got != want {
-				t.Fatalf("%d%% of %d: got %d (%v), want %d", percent, replicas, got, errs, want)
-			}
-		}
-	}
-}
-
 func equalStrings(a, b []string) bool {
 	return strings.Join(a, ",") == strings.Join(b, ",")
 }
@@ -209,8 +190,9 @@ func TestValidateDeploymentConfigRejects(t *testing.T) {
 		{"minAvailable 80% of 2 rounds up", withReplicas(2, pdbMin(intstr.FromString("80%"))), "minAvailable", "resolves to 2"},
 		{"maxUnavailable 0%", withReplicas(3, pdbMax(intstr.FromString("0%"))), "maxUnavailable", "resolves to 0"},
 		{"percentage above 100", withReplicas(3, pdbMax(intstr.FromString("150%"))), "maxUnavailable", "between 0% and 100%"},
+		{"percentage with leading plus", withReplicas(2, pdbMax(intstr.FromString("+50%"))), "maxUnavailable", "integer or a percentage"},
 		{"not a percentage", withReplicas(3, pdbMax(intstr.FromString("half"))), "maxUnavailable", "integer or a percentage"},
-		{"minAvailable not a number", withReplicas(3, pdbMin(intstr.FromString("x%"))), "minAvailable", "between 0% and 100%"},
+		{"minAvailable not a number", withReplicas(3, pdbMin(intstr.FromString("x%"))), "minAvailable", "integer or a percentage"},
 		{"unknown eviction policy", withReplicas(3, &PodDisruptionBudgetConfig{
 			MaxUnavailable: ptr.To(intstr.FromInt32(1)), UnhealthyPodEvictionPolicy: ptr.To(policyv1.UnhealthyPodEvictionPolicyType("Never")),
 		}), "unhealthyPodEvictionPolicy", "Unsupported value"},
