@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      set -e
+      chart=../../../../chart
+      [ -f "$chart/Chart.yaml" ] || chart=chart
+      # deployment.replicas is rendered, and the operator always runs with leader election
+      rendered=$(helm template t "$chart" --set deployment.replicas=3 --show-only templates/03-deployment.yaml)
+      printf '%s\n' "$rendered" | grep -qx '  replicas: 3' || { echo "replicas not rendered: $rendered"; exit 1; }
+      printf '%s\n' "$rendered" | grep -q -- '- --leader-elect=true' || { echo "--leader-elect=true missing: $rendered"; exit 1; }
+      # A value below 1 is refused when rendering
+      if out=$(helm template t "$chart" --set deployment.replicas=0 2>&1); then
+        echo "deployment.replicas=0 was rendered"; exit 1
+      fi
+      printf '%s' "$out" | grep -qF 'deployment.replicas must be at least 1' || { echo "unexpected error: $out"; exit 1; }
