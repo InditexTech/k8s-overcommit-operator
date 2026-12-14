@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 INDUSTRIA DE DISEÑO TEXTIL S.A. (INDITEX S.A.)
+# SPDX-FileContributor: enriqueavi@inditex.com
+#
+# SPDX-License-Identifier: Apache-2.0
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - timeout: 120
+    script: |
+      set -e
+      chart=../../../../chart
+      [ -f "$chart/Chart.yaml" ] || chart=chart
+      helm upgrade k8s-overcommit "$chart" --reuse-values --set deployment.replicas=2

@@ -5,6 +5,10 @@
 
 ---
 {{- include "run_checks" . }}
+{{- $replicas := int .Values.deployment.replicas }}
+{{- if lt $replicas 1 }}
+{{- fail "deployment.replicas must be at least 1" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,7 +17,7 @@ metadata:
   labels:
     app: k8s-overcommit-operator
 spec:
-  replicas: 1
+  replicas: {{ $replicas }}
   selector:
     matchLabels:
       app: k8s-overcommit-operator
@@ -37,6 +41,9 @@ spec:
         args:
           - --metrics-bind-address=:8080
           - -metrics-secure=false
+          # Always on, also with one replica: during a rolling update the old
+          # and the new pod run at the same time
+          - --leader-elect=true
         image: {{ $.Values.deployment.image.registry }}/{{ $.Values.deployment.image.image }}:{{ $.Values.deployment.image.tag }}
         env:
         - name: ENABLE_OVERCOMMIT_CONTROLLER
