@@ -377,21 +377,22 @@ func validateMaxUnavailable(value intstr.IntOrString, replicas int32, fldPath *f
 	return nil
 }
 
-// scaleBudget resolves a budget value against the number of replicas. A
-// percentage is rounded up, as the disruption controller does
-// (intstr.GetScaledValueFromIntOrPercent with roundUp).
+// scaleBudget validates percentage strings and rounds up like the disruption controller.
 func scaleBudget(value intstr.IntOrString, replicas int32, fldPath *field.Path) (int, field.ErrorList) {
-	if value.Type == intstr.Int {
-		return value.IntValue(), nil
+	if value.Type == intstr.String {
+		if len(utilvalidation.IsValidPercent(value.StrVal)) > 0 {
+			return 0, field.ErrorList{field.Invalid(fldPath, value.StrVal, "must be an integer or a percentage such as \"50%\"")}
+		}
+		percent, err := strconv.Atoi(strings.TrimSuffix(value.StrVal, "%"))
+		if err != nil || percent > 100 {
+			return 0, field.ErrorList{field.Invalid(fldPath, value.StrVal, "must be a percentage between 0% and 100%")}
+		}
 	}
-	if !strings.HasSuffix(value.StrVal, "%") {
-		return 0, field.ErrorList{field.Invalid(fldPath, value.StrVal, "must be an integer or a percentage such as \"50%\"")}
+	scaled, err := intstr.GetScaledValueFromIntOrPercent(&value, int(replicas), true)
+	if err != nil {
+		return 0, field.ErrorList{field.Invalid(fldPath, value, err.Error())}
 	}
-	percent, err := strconv.Atoi(strings.TrimSuffix(value.StrVal, "%"))
-	if err != nil || percent < 0 || percent > 100 {
-		return 0, field.ErrorList{field.Invalid(fldPath, value.StrVal, "must be a percentage between 0% and 100%")}
-	}
-	return (percent*int(replicas) + 99) / 100, nil
+	return scaled, nil
 }
 
 // ---- warnings ----
