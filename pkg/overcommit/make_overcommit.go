@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/InditexTech/k8s-overcommit-operator/internal/metrics"
 	corev1 "k8s.io/api/core/v1"
@@ -51,6 +52,34 @@ func mutateContainers(containers []corev1.Container, cpuValue float64, memoryVal
 	}
 }
 
+// podDisplayName returns a stable, human-meaningful name for a Pod at admission time.
+//
+// Pods created with metadata.generateName (e.g. the KubeVirt virt-controller's
+// virt-launcher-* pods) have no metadata.name yet: the API server assigns it
+// after the CREATE admission request completes. Falling back to generateName
+// keeps event messages identifiable instead of printing an empty ”.
+func podDisplayName(pod *corev1.Pod) string {
+	if pod.Name != "" {
+		return pod.Name
+	}
+	if pod.GenerateName != "" {
+		return pod.GenerateName + "*"
+	}
+	return "<pending>"
+}
+
+// ownerSuffix renders the owning object for event messages, or "" when unknown.
+func ownerSuffix(ownerKind, ownerName string) string {
+	if ownerKind == "" || ownerName == "" {
+		return ""
+	}
+	// ownerKind may carry the apiVersion (e.g. "VirtualMachineInstance/kubevirt.io/v1").
+	if i := strings.Index(ownerKind, "/"); i > 0 {
+		ownerKind = ownerKind[:i]
+	}
+	return fmt.Sprintf(" (owner %s/%s)", ownerKind, ownerName)
+}
+
 func Overcommit(ctx context.Context, pod *corev1.Pod, recorder record.EventRecorder, client client.Client) {
 	webhookClassName := os.Getenv("OVERCOMMIT_CLASS_NAME")
 	resolution := checkOvercommitType(ctx, *pod, client)
@@ -88,8 +117,9 @@ func Overcommit(ctx context.Context, pod *corev1.Pod, recorder record.EventRecor
 		pod,
 		corev1.EventTypeNormal,
 		"OvercommitApplied",
-		"Applied overcommit to Pod '%s': OvercommitClass = %s, CPU Overcommit = %.2f, Memory Overcommit = %.2f",
-		pod.Name,
+		"Applied overcommit to Pod '%s'%s: OvercommitClass = %s, CPU Overcommit = %.2f, Memory Overcommit = %.2f",
+		podDisplayName(pod),
+		ownerSuffix(resolution.ownerKind, resolution.ownerName),
 		className,
 		resolution.cpuValue,
 		resolution.memoryValue,
@@ -121,8 +151,9 @@ func OvercommitOnResize(ctx context.Context, pod *corev1.Pod, recorder record.Ev
 		pod,
 		corev1.EventTypeNormal,
 		"OvercommitAppliedOnResize",
-		"Applied overcommit on resize to Pod '%s': OvercommitClass = %s, CPU Overcommit = %.2f, Memory Overcommit = %.2f",
-		pod.Name,
+		"Applied overcommit on resize to Pod '%s'%s: OvercommitClass = %s, CPU Overcommit = %.2f, Memory Overcommit = %.2f",
+		podDisplayName(pod),
+		ownerSuffix(resolution.ownerKind, resolution.ownerName),
 		className,
 		resolution.cpuValue,
 		resolution.memoryValue,
