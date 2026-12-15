@@ -12,7 +12,7 @@
   "creation_year": 2026,
   "integrity": {
     "algorithm": "hmac-sha256",
-    "signature": "a75a4834c74faeb8e36bb27cbc5c30f18d78170a0f3524ca654541554a5070d1"
+    "signature": "bf4ef3b4cf2a8b95a0dfbafa2f6a3a4c6ebeddaeb6817059795a341d4681f4e9"
   },
   "managed_by": "InditexTech CI governance",
   "managed_paths": {
@@ -21,11 +21,15 @@
     ".github/ISSUE_TEMPLATE/3-other.yml": "5a839b39a98704036210dee498146f51bd5a6c057228685680e02004ff063a9a",
     ".github/ISSUE_TEMPLATE/config.yml": "10e5dee4d49aa9e7792ceb4c986160c61f95da1ba00a64bf06e5f1f636cd17ec",
     ".github/PULL_REQUEST_TEMPLATE.md": "23a0b0ac79a9020ccac9c013582a01f86e2df2ae7f914673583b9a3368313041",
-    ".github/dependabot.yml": "d817f5ca1a6b99ff4e5a25a4755d215f834d6fb75325df12ab99774e0e7b9450",
+    ".github/dependabot.yml": "0238826b74fbc6bcbd3356ee234ec7d062da175059f7fbb047e9cb0d2bb2d0e7",
     ".github/inditextech-ci-go.json": "d854041fe302eab86b99a4ee25414027fda743af14f26db7e8883ab90f60c5fd",
     ".github/workflows/code-gomod_go-PR_verify.yml": "d148e5af0bc577e6deff1c6c57916de83af3e553fbe197d057ac2e7c6d7e22cb",
     ".github/workflows/code-gomod_go-sonarcloud-analysis.yml": "0bc1db59b2f59857d637ee3e2695be4ea480c9ded463227f64032b3725e0f27b",
     ".github/workflows/codeql.yml": "c939b9dea312d987ecc8df2b32c257fb7512b5ca5576c9a73dd0b21fcc770b33",
+    ".github/workflows/malware-pr-review.lock.yml": "ee27348b55b852e72c2dca57b237a476fc2c6daebd5e44f58849985a57aecfd0",
+    ".github/workflows/malware-pr-review.lock.yml.license": "a35d027a7fd21fb65feaf1d450b2652177bef15b5a92457630897e7b3551962c",
+    ".github/workflows/malware-pr-review.md": "e82e3fc8c91ba985c3ad14bb01ed2ef488bdb4d7eb840984484c43ff52e5b3c1",
+    ".github/workflows/malware-pr-review.md.license": "a35d027a7fd21fb65feaf1d450b2652177bef15b5a92457630897e7b3551962c",
     ".github/workflows/pr-verify.yml": "5628d1d93c09cb761602fcfc3857c325e2dc542cadc159a1edad58d1818d0de0",
     ".github/workflows/push-verify.yml": "643f6905fa30284af4a2eabac752293b2e785a5e82449bb6d97950624386829c",
     ".github/workflows/scorecard-analysis.yml": "b45c2a0f87801796cefb4363d9f1414891b0734bc07de3f50d4a880e22faea10",
@@ -44,7 +48,7 @@
   },
   "schema_version": 2,
   "source_digests": {
-    "base": "c2c2d14df680360bc841fe7fe76552a3d009a60959d08d527526e78e1bbb2b38",
+    "base": "ffd45c28bebb406616f43edb4ca137df2470f3acfad234d78ef007ae77981b97",
     "go": "108437d1b9b3068a76bfdc950813c65f3840ad6f2d7bbc4c1c05c5b7068ae1e1"
   }
 }
